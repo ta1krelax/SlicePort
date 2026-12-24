@@ -13,7 +13,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("SlicePort · Xradia 转 TIFF")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 [assembly: AssemblyProduct("SlicePort")]
 namespace XradiaTiff {
     static class Program {
@@ -34,7 +34,7 @@ namespace XradiaTiff {
         readonly Stopwatch watch=new Stopwatch();
         readonly Stopwatch ramTick=new Stopwatch();
         CancellationTokenSource loading,preview;
-        bool changing,closeWhenDone,customFolder;
+        bool changing,closeWhenDone;
         string lastFolder;
         Volume source;
         Job job;
@@ -90,7 +90,7 @@ namespace XradiaTiff {
             Box("Output").TextChanged+=delegate{
                 Text("OutTip").Visibility=Show(Box("Output").Text.Length==0);
                 Box("Output").ToolTip=Box("Output").Text;
-                if(!changing){customFolder=Box("Output").Text.Trim().Length>0;Refresh();}
+                Refresh();
             };
             Find<RadioButton>("Sequence").Checked+=delegate{Refresh();};
             Find<RadioButton>("Stack").Checked+=delegate{Refresh();};
@@ -164,15 +164,21 @@ namespace XradiaTiff {
             Text("Stats").Text="已完成  —      速度  —      剩余时间  —";
             Btn("Open").Visibility=Visibility.Collapsed;
         }
-        void ScrollPaths() {
+        // Set the default before loading. A later manual edit belongs to this selection.
+        void SetOutputFromInput(string first,bool directory) {
+            string path=Path.GetFullPath(first);
+            var output=Box("Output");
+            output.Text=directory?path:Path.GetDirectoryName(path);
+            output.CaretIndex=output.Text.Length;
             Win.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(delegate{
-                Box("Output").ScrollToHorizontalOffset(Double.MaxValue);
-                Box("Input").ScrollToHorizontalOffset(Double.MaxValue);
+                if(!output.IsKeyboardFocusWithin)output.ScrollToHorizontalOffset(Double.MaxValue);
+                if(inputs==null||inputs.Length==1)Box("Input").ScrollToHorizontalOffset(Double.MaxValue);
             }));
         }
         public async void Load(string file) {
             if(busy||job!=null)return;
             SwitchMode(null);
+            inputs=null;
             if(loading!=null)loading.Cancel();
             if(preview!=null)preview.Cancel();
             scrubTick.Stop();
@@ -196,6 +202,7 @@ namespace XradiaTiff {
             Find<Image>("Preview").Source=null; Find<StackPanel>("Empty").Visibility=Visibility.Visible;
             Scrub.IsEnabled=false;changing=false;
             try {
+                SetOutputFromInput(file,false);
                 await Task.Run(()=>{
                     token.ThrowIfCancellationRequested();
                     using(var doc=new Doc(file)) {
@@ -205,9 +212,6 @@ namespace XradiaTiff {
                 },token);
                 if(token.IsCancellationRequested)return;
                 changing=true;source=v;
-                if(!customFolder)Box("Output").Text=Path.GetDirectoryName(v.PathName);
-                Box("Output").CaretIndex=Box("Output").Text.Length;
-                ScrollPaths();
                 Text("SourceHint").Text=v.Kind+"  ·  "+v.Count+" "+v.Unit+"  ·  "+Hardware.Size(v.Length);
                 Text("Pitch").Text=v.PixelText;
                 Text("Dims").Text=v.Width+" × "+v.Height;

@@ -47,7 +47,7 @@ namespace XradiaTiff {
                     }
                 }
                 long resolution=Big?((long)d<<32)|n:start+344;
-                var software=Encoding.ASCII.GetBytes("SlicePort 1.1\0");
+                var software=Encoding.ASCII.GetBytes("SlicePort 1.1.1\0");
                 string desc="Xradia "+v.Ext.Substring(1).ToUpperInvariant()+"; Image="+index+"; DataType="+v.Code;
                 if(v.Pixel.HasValue) desc+="; PixelSize_um="+v.Pixel.Value.ToString("R",CultureInfo.InvariantCulture);
                 byte[] text=Encoding.ASCII.GetBytes(desc+"\0");

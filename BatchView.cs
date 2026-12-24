@@ -28,7 +28,7 @@ namespace XradiaTiff {
             };
             Find<Border>("AllTrack").SizeChanged+=delegate{Overall(overall);};
             RoutedEventHandler scanAgain=delegate{
-                if(!busy&&batch!=null&&inputs!=null)LoadPaths(inputs);
+                if(!busy&&batch!=null&&inputs!=null)ScanBatch(inputs,false);
             };
             Find<CheckBox>("Recursive").Checked+=scanAgain;
             Find<CheckBox>("Recursive").Unchecked+=scanAgain;
@@ -52,9 +52,12 @@ namespace XradiaTiff {
             Find<Border>("AllFill").Width=overall*Find<Border>("AllTrack").ActualWidth;
             Text("AllPercent").Text=overall==0?"0%":overall>=1?"100%":Math.Min(99.9,100*overall).ToString("0.0")+"%";
         }
-        public async void LoadPaths(string[] paths) {
+        public void LoadPaths(string[] paths) {
             if(busy||job!=null||paths==null||paths.Length==0)return;
             if(paths.Length==1&&!Directory.Exists(paths[0])){Load(paths[0]);return;}
+            ScanBatch(paths,true);
+        }
+        async void ScanBatch(string[] paths,bool resetOutput) {
             if(loading!=null)loading.Cancel();
             if(preview!=null)preview.Cancel();
             scrubTick.Stop();source=null;
@@ -75,6 +78,7 @@ namespace XradiaTiff {
             Status("正在查找 TXM 文件…",false);
             Detail("文件夹中仅加载 .txm 文件，按路径排序并去重。");
             try {
+                if(resetOutput)SetOutputFromInput(paths[0],paths.Length==1||Directory.Exists(paths[0]));
                 await Task.Run(()=>group.Scan(paths,recurse,token,s=>
                     Win.Dispatcher.BeginInvoke(new Action(delegate{
                         if(loading==c&&!token.IsCancellationRequested)Status(s,false);
@@ -82,8 +86,6 @@ namespace XradiaTiff {
                 token.ThrowIfCancellationRequested();
                 if(loading!=c)return;
                 changing=true;
-                if(!customFolder)Box("Output").Text=group.DefaultRoot;
-                if(paths.Length==1)ScrollPaths();
                 Queue.ItemsSource=group.Items;
                 group.Ready=true;changing=false;
                 RefreshBatch();

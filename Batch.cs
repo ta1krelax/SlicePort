@@ -41,7 +41,6 @@ namespace XradiaTiff {
     }
     sealed class Batch {
         public readonly List<QueueItem> Items=new List<QueueItem>();
-        public string DefaultRoot;
         public int SkippedDirs,Invalid,Raw;
         public long Total,Images,Required;
         public bool Ready;
@@ -77,7 +76,6 @@ namespace XradiaTiff {
                 token.ThrowIfCancellationRequested();
                 string p=Path.GetFullPath(value);
                 bool dir=Directory.Exists(p);
-                if(DefaultRoot==null)DefaultRoot=dir?p:Path.GetDirectoryName(p);
                 if(dir)Discover(p,recurse,files,visited,this,token);
                 else files.Add(p);
             }
@@ -116,7 +114,7 @@ namespace XradiaTiff {
             string name="SlicePort_"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+".txt";
             using(var file=new FileStream(Path.Combine(root,name),FileMode.CreateNew,FileAccess.Write))
             using(var w=new StreamWriter(file,Encoding.UTF8)) {
-                w.WriteLine("SlicePort 1.1  |  批量转换记录");
+                w.WriteLine("SlicePort 1.1.1  |  批量转换记录");
                 if(SkippedDirs!=0)w.WriteLine("扫描时无法访问的目录数 = "+SkippedDirs);
                 foreach(var item in Items) {
                     w.WriteLine();
