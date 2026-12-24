@@ -1,0 +1,17 @@
+*.exe
+*.zip
+*.pdb
+*.part
+*.txm
+*.txrm
+*.xrm
+*.txm-*
+*.tif
+*.tiff
+*_TIFF*/
+SlicePort_*.txt
+.vs/
+bin/
+obj/
+__pycache__/
+tests/scratch-*/
